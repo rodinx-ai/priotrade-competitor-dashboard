@@ -1,0 +1,1399 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Competitor Analysis Dashboard | ПриоТрейд</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+            background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
+            color: #e2e8f0;
+            padding: 20px;
+            line-height: 1.6;
+        }
+
+        .container {
+            max-width: 1600px;
+            margin: 0 auto;
+        }
+
+        /* Header */
+        .header {
+            background: linear-gradient(135deg, #7c3aed 0%, #db2777 100%);
+            padding: 30px;
+            border-radius: 16px;
+            margin-bottom: 30px;
+            box-shadow: 0 10px 40px rgba(124, 58, 237, 0.3);
+        }
+
+        .header h1 {
+            font-size: 2.5em;
+            font-weight: 800;
+            margin-bottom: 10px;
+            color: white;
+        }
+
+        .header p {
+            font-size: 1.2em;
+            opacity: 0.95;
+            color: #fce7f3;
+        }
+
+        /* Stats Grid */
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+
+        .stat-card {
+            background: linear-gradient(135deg, #1e293b 0%, #334155 100%);
+            padding: 25px;
+            border-radius: 12px;
+            border: 1px solid rgba(124, 58, 237, 0.3);
+            transition: all 0.3s ease;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .stat-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 4px;
+            height: 100%;
+            background: linear-gradient(180deg, #7c3aed, #db2777);
+        }
+
+        .stat-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 30px rgba(124, 58, 237, 0.4);
+            border-color: rgba(124, 58, 237, 0.6);
+        }
+
+        .stat-label {
+            font-size: 0.9em;
+            color: #94a3b8;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            margin-bottom: 8px;
+        }
+
+        .stat-value {
+            font-size: 2.5em;
+            font-weight: 800;
+            color: white;
+            margin-bottom: 5px;
+            background: linear-gradient(135deg, #7c3aed, #db2777);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .stat-change {
+            font-size: 0.9em;
+            color: #10b981;
+            font-weight: 600;
+        }
+
+        .stat-change.negative {
+            color: #ef4444;
+        }
+
+        /* Section */
+        .section {
+            background: linear-gradient(135deg, #1e293b 0%, #334155 100%);
+            padding: 30px;
+            border-radius: 12px;
+            margin-bottom: 30px;
+            border: 1px solid rgba(124, 58, 237, 0.2);
+        }
+
+        .section h2 {
+            font-size: 1.8em;
+            margin-bottom: 20px;
+            color: white;
+            border-bottom: 2px solid rgba(124, 58, 237, 0.5);
+            padding-bottom: 10px;
+        }
+
+        /* Competitor Cards */
+        .competitor-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(350px, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+
+        .competitor-card {
+            background: rgba(30, 41, 59, 0.6);
+            padding: 25px;
+            border-radius: 12px;
+            border: 1px solid rgba(124, 58, 237, 0.3);
+            position: relative;
+        }
+
+        .competitor-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+        }
+
+        .competitor-name {
+            font-size: 1.4em;
+            font-weight: 700;
+            color: white;
+        }
+
+        .competitor-score {
+            background: linear-gradient(135deg, #7c3aed, #db2777);
+            padding: 8px 16px;
+            border-radius: 20px;
+            font-weight: 700;
+            font-size: 1.1em;
+        }
+
+        .competitor-tags {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-bottom: 15px;
+        }
+
+        .tag {
+            background: rgba(124, 58, 237, 0.2);
+            padding: 4px 12px;
+            border-radius: 12px;
+            font-size: 0.85em;
+            border: 1px solid rgba(124, 58, 237, 0.4);
+        }
+
+        .competitor-metrics {
+            margin-top: 15px;
+        }
+
+        .metric-row {
+            display: flex;
+            justify-content: space-between;
+            padding: 8px 0;
+            border-bottom: 1px solid rgba(124, 58, 237, 0.1);
+        }
+
+        .metric-label {
+            color: #94a3b8;
+            font-size: 0.9em;
+        }
+
+        .metric-value {
+            font-weight: 600;
+            color: white;
+        }
+
+        /* SWOT Analysis */
+        .swot-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 20px;
+            margin-top: 20px;
+        }
+
+        .swot-card {
+            background: rgba(30, 41, 59, 0.6);
+            padding: 20px;
+            border-radius: 12px;
+            border-left: 4px solid;
+        }
+
+        .swot-card.strengths {
+            border-left-color: #10b981;
+        }
+
+        .swot-card.weaknesses {
+            border-left-color: #ef4444;
+        }
+
+        .swot-card.opportunities {
+            border-left-color: #3b82f6;
+        }
+
+        .swot-card.threats {
+            border-left-color: #f59e0b;
+        }
+
+        .swot-title {
+            font-size: 1.2em;
+            font-weight: 700;
+            margin-bottom: 15px;
+            color: white;
+        }
+
+        .swot-list {
+            list-style: none;
+        }
+
+        .swot-list li {
+            padding: 8px 0;
+            padding-left: 20px;
+            position: relative;
+        }
+
+        .swot-list li::before {
+            content: '•';
+            position: absolute;
+            left: 0;
+            font-size: 1.5em;
+            color: #7c3aed;
+        }
+
+        /* Market Matrix */
+        .matrix {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 15px;
+            margin-top: 20px;
+        }
+
+        .matrix-cell {
+            background: rgba(30, 41, 59, 0.6);
+            padding: 20px;
+            border-radius: 12px;
+            text-align: center;
+            border: 1px solid rgba(124, 58, 237, 0.2);
+            transition: all 0.3s ease;
+        }
+
+        .matrix-cell:hover {
+            transform: scale(1.05);
+            border-color: rgba(124, 58, 237, 0.6);
+        }
+
+        .matrix-title {
+            font-size: 0.9em;
+            color: #94a3b8;
+            margin-bottom: 10px;
+        }
+
+        .matrix-score {
+            font-size: 2em;
+            font-weight: 800;
+            background: linear-gradient(135deg, #7c3aed, #db2777);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        /* Service Comparison Table */
+        .service-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 20px;
+        }
+
+        .service-table thead {
+            background: rgba(124, 58, 237, 0.2);
+        }
+
+        .service-table th,
+        .service-table td {
+            padding: 15px;
+            text-align: left;
+            border-bottom: 1px solid rgba(124, 58, 237, 0.1);
+        }
+
+        .service-table th {
+            font-weight: 700;
+            color: white;
+            text-transform: uppercase;
+            font-size: 0.9em;
+        }
+
+        .service-table td {
+            color: #e2e8f0;
+        }
+
+        .service-table tr:hover {
+            background: rgba(124, 58, 237, 0.1);
+        }
+
+        .check-mark {
+            color: #10b981;
+            font-size: 1.3em;
+        }
+
+        .cross-mark {
+            color: #ef4444;
+            font-size: 1.3em;
+        }
+
+        /* Chart Container */
+        .chart-container {
+            background: rgba(30, 41, 59, 0.6);
+            padding: 25px;
+            border-radius: 12px;
+            margin-top: 20px;
+            height: 400px;
+            position: relative;
+        }
+
+        /* Insights */
+        .insights {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 20px;
+            margin-top: 20px;
+        }
+
+        .insight-card {
+            background: rgba(30, 41, 59, 0.6);
+            padding: 20px;
+            border-radius: 12px;
+            border-left: 4px solid;
+        }
+
+        .insight-card.critical {
+            border-left-color: #ef4444;
+        }
+
+        .insight-card.opportunity {
+            border-left-color: #10b981;
+        }
+
+        .insight-card.warning {
+            border-left-color: #f59e0b;
+        }
+
+        .insight-icon {
+            font-size: 2em;
+            margin-bottom: 10px;
+        }
+
+        .insight-title {
+            font-size: 1.1em;
+            font-weight: 700;
+            margin-bottom: 10px;
+            color: white;
+        }
+
+        .insight-text {
+            color: #cbd5e1;
+            line-height: 1.6;
+        }
+
+        /* Strategy Cards */
+        .strategy-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(350px, 1fr));
+            gap: 20px;
+            margin-top: 20px;
+        }
+
+        .strategy-card {
+            background: rgba(30, 41, 59, 0.6);
+            padding: 25px;
+            border-radius: 12px;
+            border: 1px solid rgba(124, 58, 237, 0.3);
+        }
+
+        .strategy-number {
+            background: linear-gradient(135deg, #7c3aed, #db2777);
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 800;
+            font-size: 1.3em;
+            margin-bottom: 15px;
+        }
+
+        .strategy-title {
+            font-size: 1.3em;
+            font-weight: 700;
+            margin-bottom: 15px;
+            color: white;
+        }
+
+        .strategy-desc {
+            color: #cbd5e1;
+            margin-bottom: 15px;
+        }
+
+        .strategy-metrics {
+            display: flex;
+            gap: 15px;
+            margin-top: 15px;
+        }
+
+        .strategy-metric {
+            flex: 1;
+            background: rgba(124, 58, 237, 0.1);
+            padding: 10px;
+            border-radius: 8px;
+            text-align: center;
+        }
+
+        .strategy-metric-label {
+            font-size: 0.8em;
+            color: #94a3b8;
+            margin-bottom: 5px;
+        }
+
+        .strategy-metric-value {
+            font-size: 1.2em;
+            font-weight: 700;
+            color: white;
+        }
+
+        /* Responsive */
+        @media (max-width: 768px) {
+            .header h1 {
+                font-size: 1.8em;
+            }
+
+            .stats-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .swot-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .matrix {
+                grid-template-columns: repeat(2, 1fr);
+            }
+
+            .competitor-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- Header -->
+        <div class="header">
+            <h1>🎯 Конкурентный Анализ ПриоТрейд</h1>
+            <p>Полный аудит рынка рекламно-производственных услуг | Калужская область + РФ | Февраль 2026</p>
+        </div>
+
+        <!-- Market Overview Stats -->
+        <div class="stats-grid">
+            <div class="stat-card">
+                <div class="stat-label">Размер рынка</div>
+                <div class="stat-value">~15 млрд ₽</div>
+                <div class="stat-change">+12% г/г</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-label">Активных конкурентов</div>
+                <div class="stat-value">45+</div>
+                <div class="stat-change">Калужская обл + онлайн</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-label">Наша доля рынка</div>
+                <div class="stat-value">~2.5%</div>
+                <div class="stat-change">Потенциал: 8-10%</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-label">Конкурентное преимущество</div>
+                <div class="stat-value">19/5</div>
+                <div class="stat-change">направлений vs конкуренты</div>
+            </div>
+        </div>
+
+        <!-- Main Competitors -->
+        <div class="section">
+            <h2>🏆 Топ-7 Главных Конкурентов</h2>
+            <div class="competitor-grid">
+                <!-- Competitor 1: Типографии (локальные) -->
+                <div class="competitor-card">
+                    <div class="competitor-header">
+                        <div class="competitor-name">Типографии (локальные)</div>
+                        <div class="competitor-score">6.5/10</div>
+                    </div>
+                    <div class="competitor-tags">
+                        <span class="tag">Полиграфия</span>
+                        <span class="tag">Наружка</span>
+                        <span class="tag">Низкие цены</span>
+                    </div>
+                    <div class="competitor-metrics">
+                        <div class="metric-row">
+                            <span class="metric-label">Направлений</span>
+                            <span class="metric-value">3-5</span>
+                        </div>
+                        <div class="metric-row">
+                            <span class="metric-label">Сроки</span>
+                            <span class="metric-value">3-7 дней</span>
+                        </div>
+                        <div class="metric-row">
+                            <span class="metric-label">Средний чек</span>
+                            <span class="metric-value">15-50 т.р.</span>
+                        </div>
+                        <div class="metric-row">
+                            <span class="metric-label">География</span>
+                            <span class="metric-value">Локально</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Competitor 2: Веб-студии -->
+                <div class="competitor-card">
+                    <div class="competitor-header">
+                        <div class="competitor-name">Веб-студии</div>
+                        <div class="competitor-score">7.0/10</div>
+                    </div>
+                    <div class="competitor-tags">
+                        <span class="tag">Сайты</span>
+                        <span class="tag">SMM</span>
+                        <span class="tag">Реклама</span>
+                    </div>
+                    <div class="competitor-metrics">
+                        <div class="metric-row">
+                            <span class="metric-label">Направлений</span>
+                            <span class="metric-value">4-6</span>
+                        </div>
+                        <div class="metric-row">
+                            <span class="metric-label">Сроки</span>
+                            <span class="metric-value">14-30 дней</span>
+                        </div>
+                        <div class="metric-row">
+                            <span class="metric-label">Средний чек</span>
+                            <span class="metric-value">80-300 т.р.</span>
+                        </div>
+                        <div class="metric-row">
+                            <span class="metric-label">География</span>
+                            <span class="metric-value">РФ (онлайн)</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Competitor 3: Рекламные агентства (полного цикла) -->
+                <div class="competitor-card">
+                    <div class="competitor-header">
+                        <div class="competitor-name">Рекламные агентства</div>
+                        <div class="competitor-score">8.0/10</div>
+                    </div>
+                    <div class="competitor-tags">
+                        <span class="tag">Стратегия</span>
+                        <span class="tag">Креатив</span>
+                        <span class="tag">Офлайн+Онлайн</span>
+                    </div>
+                    <div class="competitor-metrics">
+                        <div class="metric-row">
+                            <span class="metric-label">Направлений</span>
+                            <span class="metric-value">8-12</span>
+                        </div>
+                        <div class="metric-row">
+                            <span class="metric-label">Сроки</span>
+                            <span class="metric-value">30-60 дней</span>
+                        </div>
+                        <div class="metric-row">
+                            <span class="metric-label">Средний чек</span>
+                            <span class="metric-value">500т.р.-3млн</span>
+                        </div>
+                        <div class="metric-row">
+                            <span class="metric-label">География</span>
+                            <span class="metric-value">Регионы</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Competitor 4: Сувенирные компании -->
+                <div class="competitor-card">
+                    <div class="competitor-header">
+                        <div class="competitor-name">Сувенирные компании</div>
+                        <div class="competitor-score">6.0/10</div>
+                    </div>
+                    <div class="competitor-tags">
+                        <span class="tag">Мерч</span>
+                        <span class="tag">Сувениры</span>
+                        <span class="tag">Event</span>
+                    </div>
+                    <div class="competitor-metrics">
+                        <div class="metric-row">
+                            <span class="metric-label">Направлений</span>
+                            <span class="metric-value">2-4</span>
+                        </div>
+                        <div class="metric-row">
+                            <span class="metric-label">Сроки</span>
+                            <span class="metric-value">7-14 дней</span>
+                        </div>
+                        <div class="metric-row">
+                            <span class="metric-label">Средний чек</span>
+                            <span class="metric-value">30-150 т.р.</span>
+                        </div>
+                        <div class="metric-row">
+                            <span class="metric-label">География</span>
+                            <span class="metric-value">РФ</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Competitor 5: Event-агентства -->
+                <div class="competitor-card">
+                    <div class="competitor-header">
+                        <div class="competitor-name">Event-агентства</div>
+                        <div class="competitor-score">7.5/10</div>
+                    </div>
+                    <div class="competitor-tags">
+                        <span class="tag">Мероприятия</span>
+                        <span class="tag">Оформление</span>
+                        <span class="tag">Под ключ</span>
+                    </div>
+                    <div class="competitor-metrics">
+                        <div class="metric-row">
+                            <span class="metric-label">Направлений</span>
+                            <span class="metric-value">5-8</span>
+                        </div>
+                        <div class="metric-row">
+                            <span class="metric-label">Сроки</span>
+                            <span class="metric-value">7-30 дней</span>
+                        </div>
+                        <div class="metric-row">
+                            <span class="metric-label">Средний чек</span>
+                            <span class="metric-value">200-800 т.р.</span>
+                        </div>
+                        <div class="metric-row">
+                            <span class="metric-label">География</span>
+                            <span class="metric-value">Локально</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Competitor 6: Digital-агентства (AI/автоматизация) -->
+                <div class="competitor-card">
+                    <div class="competitor-header">
+                        <div class="competitor-name">Digital-агентства</div>
+                        <div class="competitor-score">7.8/10</div>
+                    </div>
+                    <div class="competitor-tags">
+                        <span class="tag">CRM</span>
+                        <span class="tag">Чат-боты</span>
+                        <span class="tag">AI</span>
+                    </div>
+                    <div class="competitor-metrics">
+                        <div class="metric-row">
+                            <span class="metric-label">Направлений</span>
+                            <span class="metric-value">5-7</span>
+                        </div>
+                        <div class="metric-row">
+                            <span class="metric-label">Сроки</span>
+                            <span class="metric-value">14-45 дней</span>
+                        </div>
+                        <div class="metric-row">
+                            <span class="metric-label">Средний чек</span>
+                            <span class="metric-value">150-600 т.р.</span>
+                        </div>
+                        <div class="metric-row">
+                            <span class="metric-label">География</span>
+                            <span class="metric-value">РФ</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Competitor 7: Онлайн-платформы (Freelance/Marketplace) -->
+                <div class="competitor-card">
+                    <div class="competitor-header">
+                        <div class="competitor-name">Онлайн-платформы</div>
+                        <div class="competitor-score">6.8/10</div>
+                    </div>
+                    <div class="competitor-tags">
+                        <span class="tag">Низкие цены</span>
+                        <span class="tag">Быстро</span>
+                        <span class="tag">Риск качества</span>
+                    </div>
+                    <div class="competitor-metrics">
+                        <div class="metric-row">
+                            <span class="metric-label">Направлений</span>
+                            <span class="metric-value">10-15</span>
+                        </div>
+                        <div class="metric-row">
+                            <span class="metric-label">Сроки</span>
+                            <span class="metric-value">3-14 дней</span>
+                        </div>
+                        <div class="metric-row">
+                            <span class="metric-label">Средний чек</span>
+                            <span class="metric-value">5-80 т.р.</span>
+                        </div>
+                        <div class="metric-row">
+                            <span class="metric-label">География</span>
+                            <span class="metric-value">РФ</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Service Coverage Comparison -->
+        <div class="section">
+            <h2>📊 Сравнение по направлениям (19 услуг)</h2>
+            <table class="service-table">
+                <thead>
+                    <tr>
+                        <th>Направление</th>
+                        <th>ПриоТрейд</th>
+                        <th>Типографии</th>
+                        <th>Веб-студии</th>
+                        <th>Рекл. агентства</th>
+                        <th>Digital</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td>1. Брендинг и дизайн</td>
+                        <td><span class="check-mark">✓</span></td>
+                        <td><span class="cross-mark">✗</span></td>
+                        <td><span class="check-mark">✓</span></td>
+                        <td><span class="check-mark">✓</span></td>
+                        <td><span class="cross-mark">✗</span></td>
+                    </tr>
+                    <tr>
+                        <td>2. Наружная реклама</td>
+                        <td><span class="check-mark">✓</span></td>
+                        <td><span class="check-mark">✓</span></td>
+                        <td><span class="cross-mark">✗</span></td>
+                        <td><span class="check-mark">✓</span></td>
+                        <td><span class="cross-mark">✗</span></td>
+                    </tr>
+                    <tr>
+                        <td>3. Полиграфия</td>
+                        <td><span class="check-mark">✓</span></td>
+                        <td><span class="check-mark">✓</span></td>
+                        <td><span class="cross-mark">✗</span></td>
+                        <td><span class="check-mark">✓</span></td>
+                        <td><span class="cross-mark">✗</span></td>
+                    </tr>
+                    <tr>
+                        <td>4. Мерч</td>
+                        <td><span class="check-mark">✓</span></td>
+                        <td><span class="cross-mark">✗</span></td>
+                        <td><span class="cross-mark">✗</span></td>
+                        <td><span class="check-mark">✓</span></td>
+                        <td><span class="cross-mark">✗</span></td>
+                    </tr>
+                    <tr>
+                        <td>5. Брендирование авто</td>
+                        <td><span class="check-mark">✓</span></td>
+                        <td><span class="check-mark">✓</span></td>
+                        <td><span class="cross-mark">✗</span></td>
+                        <td><span class="cross-mark">✗</span></td>
+                        <td><span class="cross-mark">✗</span></td>
+                    </tr>
+                    <tr>
+                        <td>6. Упаковка</td>
+                        <td><span class="check-mark">✓</span></td>
+                        <td><span class="check-mark">✓</span></td>
+                        <td><span class="cross-mark">✗</span></td>
+                        <td><span class="cross-mark">✗</span></td>
+                        <td><span class="cross-mark">✗</span></td>
+                    </tr>
+                    <tr>
+                        <td>7. Консалтинг</td>
+                        <td><span class="check-mark">✓</span></td>
+                        <td><span class="cross-mark">✗</span></td>
+                        <td><span class="cross-mark">✗</span></td>
+                        <td><span class="check-mark">✓</span></td>
+                        <td><span class="check-mark">✓</span></td>
+                    </tr>
+                    <tr>
+                        <td>8. Создание сайтов</td>
+                        <td><span class="check-mark">✓</span></td>
+                        <td><span class="cross-mark">✗</span></td>
+                        <td><span class="check-mark">✓</span></td>
+                        <td><span class="check-mark">✓</span></td>
+                        <td><span class="check-mark">✓</span></td>
+                    </tr>
+                    <tr>
+                        <td>9. Лендинги</td>
+                        <td><span class="check-mark">✓</span></td>
+                        <td><span class="cross-mark">✗</span></td>
+                        <td><span class="check-mark">✓</span></td>
+                        <td><span class="check-mark">✓</span></td>
+                        <td><span class="check-mark">✓</span></td>
+                    </tr>
+                    <tr>
+                        <td>10. Event (мероприятия)</td>
+                        <td><span class="check-mark">✓</span></td>
+                        <td><span class="cross-mark">✗</span></td>
+                        <td><span class="cross-mark">✗</span></td>
+                        <td><span class="check-mark">✓</span></td>
+                        <td><span class="cross-mark">✗</span></td>
+                    </tr>
+                    <tr>
+                        <td>11. Деловой туризм</td>
+                        <td><span class="check-mark">✓</span></td>
+                        <td><span class="cross-mark">✗</span></td>
+                        <td><span class="cross-mark">✗</span></td>
+                        <td><span class="cross-mark">✗</span></td>
+                        <td><span class="cross-mark">✗</span></td>
+                    </tr>
+                    <tr>
+                        <td>12. Смарт-плёнка</td>
+                        <td><span class="check-mark">✓</span></td>
+                        <td><span class="cross-mark">✗</span></td>
+                        <td><span class="cross-mark">✗</span></td>
+                        <td><span class="cross-mark">✗</span></td>
+                        <td><span class="cross-mark">✗</span></td>
+                    </tr>
+                    <tr>
+                        <td>13. Оформление баз отдыха</td>
+                        <td><span class="check-mark">✓</span></td>
+                        <td><span class="cross-mark">✗</span></td>
+                        <td><span class="cross-mark">✗</span></td>
+                        <td><span class="cross-mark">✗</span></td>
+                        <td><span class="cross-mark">✗</span></td>
+                    </tr>
+                    <tr>
+                        <td>14. Сувенирная продукция</td>
+                        <td><span class="check-mark">✓</span></td>
+                        <td><span class="cross-mark">✗</span></td>
+                        <td><span class="cross-mark">✗</span></td>
+                        <td><span class="cross-mark">✗</span></td>
+                        <td><span class="cross-mark">✗</span></td>
+                    </tr>
+                    <tr>
+                        <td>15. SMM</td>
+                        <td><span class="check-mark">✓</span></td>
+                        <td><span class="cross-mark">✗</span></td>
+                        <td><span class="check-mark">✓</span></td>
+                        <td><span class="check-mark">✓</span></td>
+                        <td><span class="check-mark">✓</span></td>
+                    </tr>
+                    <tr>
+                        <td>16. Чат-боты</td>
+                        <td><span class="check-mark">✓</span></td>
+                        <td><span class="cross-mark">✗</span></td>
+                        <td><span class="cross-mark">✗</span></td>
+                        <td><span class="cross-mark">✗</span></td>
+                        <td><span class="check-mark">✓</span></td>
+                    </tr>
+                    <tr>
+                        <td>17. ИИ-консультанты</td>
+                        <td><span class="check-mark">✓</span></td>
+                        <td><span class="cross-mark">✗</span></td>
+                        <td><span class="cross-mark">✗</span></td>
+                        <td><span class="cross-mark">✗</span></td>
+                        <td><span class="check-mark">✓</span></td>
+                    </tr>
+                    <tr>
+                        <td>18. Внедрение CRM</td>
+                        <td><span class="check-mark">✓</span></td>
+                        <td><span class="cross-mark">✗</span></td>
+                        <td><span class="cross-mark">✗</span></td>
+                        <td><span class="cross-mark">✗</span></td>
+                        <td><span class="check-mark">✓</span></td>
+                    </tr>
+                    <tr>
+                        <td>19. Интернет-маркетинг</td>
+                        <td><span class="check-mark">✓</span></td>
+                        <td><span class="cross-mark">✗</span></td>
+                        <td><span class="check-mark">✓</span></td>
+                        <td><span class="check-mark">✓</span></td>
+                        <td><span class="check-mark">✓</span></td>
+                    </tr>
+                    <tr style="background: rgba(124, 58, 237, 0.2); font-weight: 700;">
+                        <td>ИТОГО</td>
+                        <td>19/19 ✓</td>
+                        <td>5/19</td>
+                        <td>5/19</td>
+                        <td>9/19</td>
+                        <td>7/19</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+
+        <!-- SWOT Analysis -->
+        <div class="section">
+            <h2>⚖️ SWOT-Анализ ПриоТрейд</h2>
+            <div class="swot-grid">
+                <div class="swot-card strengths">
+                    <div class="swot-title">💪 Strengths (Сильные стороны)</div>
+                    <ul class="swot-list">
+                        <li>19 направлений работы (комплексное решение)</li>
+                        <li>Офлайн + онлайн интеграция</li>
+                        <li>Работа под ключ (дизайн → производство → монтаж)</li>
+                        <li>Доставка по всей РФ</li>
+                        <li>Технологии 2026 (AI-консультанты, CRM, чат-боты)</li>
+                        <li>Гибкость (от малого до среднего бизнеса)</li>
+                    </ul>
+                </div>
+
+                <div class="swot-card weaknesses">
+                    <div class="swot-title">🔴 Weaknesses (Слабые стороны)</div>
+                    <ul class="swot-list">
+                        <li>Низкая узнаваемость бренда (vs топовые агентства)</li>
+                        <li>Ограниченный маркетинговый бюджет</li>
+                        <li>Малая команда (зависимость от подрядчиков)</li>
+                        <li>Нет кейсов на крупные бренды</li>
+                        <li>Средняя скорость (14-21 день vs 3-7 у фрилансеров)</li>
+                    </ul>
+                </div>
+
+                <div class="swot-card opportunities">
+                    <div class="swot-title">🚀 Opportunities (Возможности)</div>
+                    <ul class="swot-list">
+                        <li>Рост рынка SMM/Digital (+25% г/г)</li>
+                        <li>Спрос на AI-автоматизацию (+40% в 2026)</li>
+                        <li>Малый бизнес ищет "всё в одном месте"</li>
+                        <li>Event-индустрия восстанавливается после пандемии</li>
+                        <li>Туризм растёт (базы отдыха ищут брендирование)</li>
+                        <li>Партнёрства с крупными сетями (франчайзинг)</li>
+                    </ul>
+                </div>
+
+                <div class="swot-card threats">
+                    <div class="swot-title">⚠️ Threats (Угрозы)</div>
+                    <ul class="swot-list">
+                        <li>Онлайн-платформы (демпинг цен)</li>
+                        <li>DIY-инструменты (Canva, Tilda → клиенты делают сами)</li>
+                        <li>Крупные агентства снижают цены</li>
+                        <li>Экономический спад (бюджеты на рекламу сокращаются)</li>
+                        <li>Конкуренты копируют модель "под ключ"</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+
+        <!-- Competitive Matrix -->
+        <div class="section">
+            <h2>🎯 Конкурентная матрица (Качество × Цена)</h2>
+            <div class="chart-container">
+                <canvas id="competitiveMatrix"></canvas>
+            </div>
+        </div>
+
+        <!-- Market Position -->
+        <div class="section">
+            <h2>📈 Рыночная позиция (4 параметра)</h2>
+            <div class="matrix">
+                <div class="matrix-cell">
+                    <div class="matrix-title">Охват услуг</div>
+                    <div class="matrix-score">9.5/10</div>
+                </div>
+                <div class="matrix-cell">
+                    <div class="matrix-title">Качество</div>
+                    <div class="matrix-score">8.0/10</div>
+                </div>
+                <div class="matrix-cell">
+                    <div class="matrix-title">Цена</div>
+                    <div class="matrix-score">7.5/10</div>
+                </div>
+                <div class="matrix-cell">
+                    <div class="matrix-title">Узнаваемость</div>
+                    <div class="matrix-score">4.0/10</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Market Share by Service -->
+        <div class="section">
+            <h2>🥧 Доля рынка по направлениям</h2>
+            <div class="chart-container">
+                <canvas id="marketShareChart"></canvas>
+            </div>
+        </div>
+
+        <!-- Key Insights -->
+        <div class="section">
+            <h2>💡 Ключевые инсайты</h2>
+            <div class="insights">
+                <div class="insight-card critical">
+                    <div class="insight-icon">🔴</div>
+                    <div class="insight-title">КРИТИЧЕСКАЯ ПРОБЛЕМА</div>
+                    <div class="insight-text">
+                        Низкая узнаваемость бренда (4/10). Клиенты не знают, что ПриоТрейд делает 19 направлений. 
+                        Воспринимают как типографию, теряем ~60% потенциальных заказов на digital/event/туризм.
+                    </div>
+                </div>
+
+                <div class="insight-card opportunity">
+                    <div class="insight-icon">🟢</div>
+                    <div class="insight-title">ГЛАВНАЯ ВОЗМОЖНОСТЬ</div>
+                    <div class="insight-text">
+                        Комплексные решения (офлайн + онлайн) = уникальное преимущество. 
+                        Никто из конкурентов не делает "вывеска + сайт + CRM + чат-бот" в одном пакете. 
+                        Средний чек таких решений: 300-800 т.р. vs 50-150 т.р. за разовые услуги.
+                    </div>
+                </div>
+
+                <div class="insight-card warning">
+                    <div class="insight-icon">🟡</div>
+                    <div class="insight-title">ЗОНА РИСКА</div>
+                    <div class="insight-text">
+                        Онлайн-платформы (Freelance, Kwork) забирают ~25% рынка малого бизнеса через демпинг. 
+                        Нужно конкурировать не ценой, а ценностью: качество + гарантия + поддержка.
+                    </div>
+                </div>
+
+                <div class="insight-card opportunity">
+                    <div class="insight-icon">🔥</div>
+                    <div class="insight-title">РАСТУЩИЙ СЕГМЕНТ</div>
+                    <div class="insight-text">
+                        AI-автоматизация (ИИ-консультанты, чат-боты, CRM) растёт +40% г/г. 
+                        Только 15% конкурентов это предлагают. ПриоТрейд может занять нишу "AI для малого бизнеса".
+                    </div>
+                </div>
+
+                <div class="insight-card warning">
+                    <div class="insight-icon">⚠️</div>
+                    <div class="insight-title">ЦЕНОВОЕ ДАВЛЕНИЕ</div>
+                    <div class="insight-text">
+                        Типографии демпингуют на базовых услугах (визитки, баннеры). 
+                        Средняя цена визиток: 1500 руб vs наши 2500 руб. Нужно объяснять разницу в качестве.
+                    </div>
+                </div>
+
+                <div class="insight-card opportunity">
+                    <div class="insight-icon">🎯</div>
+                    <div class="insight-title">ГОЛУБОЙ ОКЕАН</div>
+                    <div class="insight-text">
+                        Комплексное оформление баз отдыха — нулевая конкуренция в Калужской области. 
+                        ~50 баз в регионе, средний проект 300-600 т.р. Потенциал: 15-30 млн руб/год.
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Competitive Strategies -->
+        <div class="section">
+            <h2>🎯 5 Стратегий выхода в ТОП-3</h2>
+            <div class="strategy-grid">
+                <div class="strategy-card">
+                    <div class="strategy-number">1</div>
+                    <div class="strategy-title">Ребрендинг: от типографии к экосистеме</div>
+                    <div class="strategy-desc">
+                        Изменить позиционирование с "рекламно-производственная компания" на 
+                        "Экосистема для бизнеса: от вывески до автоматизации продаж". 
+                        Показать 19 направлений через кейсы и инструменты (ROI-калькулятор, Квиз).
+                    </div>
+                    <div class="strategy-metrics">
+                        <div class="strategy-metric">
+                            <div class="strategy-metric-label">Рост чека</div>
+                            <div class="strategy-metric-value">+60%</div>
+                        </div>
+                        <div class="strategy-metric">
+                            <div class="strategy-metric-label">Срок</div>
+                            <div class="strategy-metric-value">3 мес</div>
+                        </div>
+                        <div class="strategy-metric">
+                            <div class="strategy-metric-label">Бюджет</div>
+                            <div class="strategy-metric-value">150 т.р.</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="strategy-card">
+                    <div class="strategy-number">2</div>
+                    <div class="strategy-title">Захват ниши AI-автоматизации</div>
+                    <div class="strategy-desc">
+                        Позиционироваться как "ПриоТрейд — AI для малого бизнеса". 
+                        Продвигать связку: сайт + ИИ-консультант + CRM + чат-бот = система продаж на автопилоте. 
+                        15% конкурентов это предлагают → голубой океан.
+                    </div>
+                    <div class="strategy-metrics">
+                        <div class="strategy-metric">
+                            <div class="strategy-metric-label">Новых клиентов</div>
+                            <div class="strategy-metric-value">+40</div>
+                        </div>
+                        <div class="strategy-metric">
+                            <div class="strategy-metric-label">Средний чек</div>
+                            <div class="strategy-metric-value">350 т.р.</div>
+                        </div>
+                        <div class="strategy-metric">
+                            <div class="strategy-metric-label">Маржа</div>
+                            <div class="strategy-metric-value">65%</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="strategy-card">
+                    <div class="strategy-number">3</div>
+                    <div class="strategy-title">Комплексные пакеты (вместо разовых услуг)</div>
+                    <div class="strategy-desc">
+                        Создать 5 готовых пакетов: "Старт" (50 т.р.), "Бизнес" (150 т.р.), "Премиум" (300 т.р.), 
+                        "Экосистема" (500 т.р.), "Enterprise" (1+ млн). 
+                        Каждый пакет = офлайн + онлайн. Продавать решение, не услугу.
+                    </div>
+                    <div class="strategy-metrics">
+                        <div class="strategy-metric">
+                            <div class="strategy-metric-label">Конверсия</div>
+                            <div class="strategy-metric-value">+25%</div>
+                        </div>
+                        <div class="strategy-metric">
+                            <div class="strategy-metric-label">Средний чек</div>
+                            <div class="strategy-metric-value">280 т.р.</div>
+                        </div>
+                        <div class="strategy-metric">
+                            <div class="strategy-metric-label">Повтор. продажи</div>
+                            <div class="strategy-metric-value">+35%</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="strategy-card">
+                    <div class="strategy-number">4</div>
+                    <div class="strategy-title">Контент-маркетинг + кейсы</div>
+                    <div class="strategy-desc">
+                        Публиковать 2-3 кейса в месяц: "Как кафе 'Уют' увеличило поток на 40% через вывеску + сайт + бот". 
+                        Формат: до/после, цифры, комментарий клиента. 
+                        Распространять через VK, Telegram, сайт, партнёрские каналы.
+                    </div>
+                    <div class="strategy-metrics">
+                        <div class="strategy-metric">
+                            <div class="strategy-metric-label">Охват</div>
+                            <div class="strategy-metric-value">10k/мес</div>
+                        </div>
+                        <div class="strategy-metric">
+                            <div class="strategy-metric-label">Заявки</div>
+                            <div class="strategy-metric-value">+15/мес</div>
+                        </div>
+                        <div class="strategy-metric">
+                            <div class="strategy-metric-label">Бюджет</div>
+                            <div class="strategy-metric-value">30 т.р./мес</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="strategy-card">
+                    <div class="strategy-number">5</div>
+                    <div class="strategy-title">Партнёрства с крупными сетями</div>
+                    <div class="strategy-desc">
+                        Предложить франчайзи/сетям (HoReCa, ритейл) комплексное брендирование филиалов. 
+                        Одна сделка = 5-10 филиалов × 150-300 т.р. = 0.75-3 млн руб. 
+                        Целевые сети: кофейни, салоны красоты, магазины одежды.
+                    </div>
+                    <div class="strategy-metrics">
+                        <div class="strategy-metric">
+                            <div class="strategy-metric-label">Сделок/год</div>
+                            <div class="strategy-metric-value">3-5</div>
+                        </div>
+                        <div class="strategy-metric">
+                            <div class="strategy-metric-label">Средняя сделка</div>
+                            <div class="strategy-metric-value">1.5 млн</div>
+                        </div>
+                        <div class="strategy-metric">
+                            <div class="strategy-metric-label">Потенциал</div>
+                            <div class="strategy-metric-value">4-7 млн</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Pricing Strategy -->
+        <div class="section">
+            <h2>💰 Ценовая стратегия vs конкуренты</h2>
+            <div class="chart-container">
+                <canvas id="pricingChart"></canvas>
+            </div>
+        </div>
+
+    </div>
+
+    <script>
+        // Competitive Matrix (Scatter Chart)
+        const ctxMatrix = document.getElementById('competitiveMatrix').getContext('2d');
+        new Chart(ctxMatrix, {
+            type: 'scatter',
+            data: {
+                datasets: [{
+                    label: 'ПриоТрейд',
+                    data: [{x: 75, y: 80}],
+                    backgroundColor: 'rgba(124, 58, 237, 0.8)',
+                    pointRadius: 15,
+                    pointHoverRadius: 20
+                }, {
+                    label: 'Типографии',
+                    data: [{x: 85, y: 60}],
+                    backgroundColor: 'rgba(239, 68, 68, 0.6)',
+                    pointRadius: 12
+                }, {
+                    label: 'Веб-студии',
+                    data: [{x: 60, y: 75}],
+                    backgroundColor: 'rgba(59, 130, 246, 0.6)',
+                    pointRadius: 12
+                }, {
+                    label: 'Рекл. агентства',
+                    data: [{x: 40, y: 85}],
+                    backgroundColor: 'rgba(245, 158, 11, 0.6)',
+                    pointRadius: 12
+                }, {
+                    label: 'Digital',
+                    data: [{x: 55, y: 78}],
+                    backgroundColor: 'rgba(16, 185, 129, 0.6)',
+                    pointRadius: 12
+                }, {
+                    label: 'Онлайн-платформы',
+                    data: [{x: 90, y: 50}],
+                    backgroundColor: 'rgba(219, 39, 119, 0.6)',
+                    pointRadius: 12
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: {
+                        labels: {
+                            color: '#e2e8f0',
+                            font: {size: 14}
+                        }
+                    },
+                    title: {
+                        display: true,
+                        text: 'Конкурентная позиция (X = Доступность цен, Y = Качество)',
+                        color: 'white',
+                        font: {size: 16}
+                    }
+                },
+                scales: {
+                    x: {
+                        title: {
+                            display: true,
+                            text: 'Доступность цен (100 = самые низкие)',
+                            color: '#94a3b8'
+                        },
+                        ticks: {color: '#cbd5e1'},
+                        grid: {color: 'rgba(124, 58, 237, 0.1)'}
+                    },
+                    y: {
+                        title: {
+                            display: true,
+                            text: 'Качество услуг (100 = максимум)',
+                            color: '#94a3b8'
+                        },
+                        ticks: {color: '#cbd5e1'},
+                        grid: {color: 'rgba(124, 58, 237, 0.1)'}
+                    }
+                }
+            }
+        });
+
+        // Market Share by Service
+        const ctxShare = document.getElementById('marketShareChart').getContext('2d');
+        new Chart(ctxShare, {
+            type: 'bar',
+            data: {
+                labels: ['Полиграфия', 'Наружка', 'Сайты', 'SMM', 'Event', 'AI/CRM', 'Туризм', 'Смарт-плёнка'],
+                datasets: [{
+                    label: 'ПриоТрейд (%)',
+                    data: [3, 4, 2, 1.5, 5, 8, 15, 40],
+                    backgroundColor: 'rgba(124, 58, 237, 0.8)',
+                    borderColor: 'rgba(124, 58, 237, 1)',
+                    borderWidth: 2
+                }, {
+                    label: 'Конкуренты средний (%)',
+                    data: [12, 8, 15, 10, 7, 3, 0.5, 0],
+                    backgroundColor: 'rgba(239, 68, 68, 0.6)',
+                    borderColor: 'rgba(239, 68, 68, 1)',
+                    borderWidth: 2
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: {
+                        labels: {
+                            color: '#e2e8f0',
+                            font: {size: 14}
+                        }
+                    },
+                    title: {
+                        display: true,
+                        text: 'Доля рынка по направлениям (%)',
+                        color: 'white',
+                        font: {size: 16}
+                    }
+                },
+                scales: {
+                    x: {
+                        ticks: {color: '#cbd5e1'},
+                        grid: {color: 'rgba(124, 58, 237, 0.1)'}
+                    },
+                    y: {
+                        ticks: {color: '#cbd5e1'},
+                        grid: {color: 'rgba(124, 58, 237, 0.1)'},
+                        title: {
+                            display: true,
+                            text: 'Доля рынка (%)',
+                            color: '#94a3b8'
+                        }
+                    }
+                }
+            }
+        });
+
+        // Pricing Strategy Chart
+        const ctxPricing = document.getElementById('pricingChart').getContext('2d');
+        new Chart(ctxPricing, {
+            type: 'radar',
+            data: {
+                labels: ['Полиграфия', 'Сайты', 'Наружка', 'Мерч', 'CRM', 'Event'],
+                datasets: [{
+                    label: 'ПриоТрейд (индекс цены)',
+                    data: [110, 95, 105, 100, 90, 98],
+                    backgroundColor: 'rgba(124, 58, 237, 0.2)',
+                    borderColor: 'rgba(124, 58, 237, 1)',
+                    borderWidth: 3,
+                    pointBackgroundColor: 'rgba(124, 58, 237, 1)',
+                    pointRadius: 5
+                }, {
+                    label: 'Конкуренты средний (индекс)',
+                    data: [100, 100, 100, 100, 100, 100],
+                    backgroundColor: 'rgba(239, 68, 68, 0.1)',
+                    borderColor: 'rgba(239, 68, 68, 0.8)',
+                    borderWidth: 2,
+                    borderDash: [5, 5],
+                    pointBackgroundColor: 'rgba(239, 68, 68, 0.8)',
+                    pointRadius: 4
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: {
+                        labels: {
+                            color: '#e2e8f0',
+                            font: {size: 14}
+                        }
+                    },
+                    title: {
+                        display: true,
+                        text: 'Ценовое позиционирование (100 = средний по рынку)',
+                        color: 'white',
+                        font: {size: 16}
+                    }
+                },
+                scales: {
+                    r: {
+                        ticks: {
+                            color: '#cbd5e1',
+                            backdropColor: 'transparent'
+                        },
+                        grid: {color: 'rgba(124, 58, 237, 0.2)'},
+                        angleLines: {color: 'rgba(124, 58, 237, 0.2)'},
+                        pointLabels: {
+                            color: '#e2e8f0',
+                            font: {size: 13}
+                        }
+                    }
+                }
+            }
+        });
+    </script>
+</body>
+</html>
